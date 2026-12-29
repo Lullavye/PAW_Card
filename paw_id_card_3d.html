@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PAW ID Card</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --card-w: min(88vw, 540px);
+      --card-h: calc(var(--card-w) * 2 / 3);
+      --radius: 18px;
+      --thickness: 3.5px;
+      --holo-opacity: 0.55;
+      --gx: 50%;
+      --gy: 50%;
+      --angle: 115deg;
+      --shift: 0%;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(92, 138, 134, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(164, 212, 196, 0.10), transparent 50%),
+        linear-gradient(160deg, #101518 0%, #0b0e11 55%, #080a0c 100%);
+      color: #e6ecea;
+      touch-action: none;
+    }
+
+    /* Ambient floating dust / light halo behind the card */
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+      overflow: hidden;
+      cursor: grab;
+    }
+    .stage:active {
+      cursor: grabbing;
+    }
+
+    .ambient-glow {
+      position: absolute;
+      width: calc(var(--card-w) * 1.15);
+      height: calc(var(--card-h) * 1.15);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(132, 198, 186, 0.16) 0%, rgba(74, 124, 122, 0.05) 45%, transparent 72%);
+      filter: blur(28px);
+      pointer-events: none;
+      transform: translate3d(0, 10px, 0);
+      transition: opacity 0.4s ease;
+    }
+
+    /* 3D Card Container */
+    .card-anchor {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .card-shadow {
+      position: absolute;
+      inset: 8% 5% -12% 5%;
+      border-radius: 28px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 52%, transparent 76%);
+      filter: blur(20px);
+      transform: translateZ(-60px) scale(0.96);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    /* Card thickness layers (realistic laminated PVC edge) */
+    .edge-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #d7e2df 0%, #8ea39e 45%, #c9d6d2 100%);
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Front & Back Faces */
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #e9f0ee;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+        inset 0 0 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-face.front {
+      transform: translateZ(calc(var(--thickness) / 2));
+    }
+
+    .card-face.back {
+      transform: rotateY(180deg) translateZ(calc(var(--thickness) / 2));
+    }
+
+    .card-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Fallback label shown only if an image fails to load */
+    .img-fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      background: linear-gradient(145deg, #1b2829, #101718);
+      color: #c7dcd6;
+      text-align: center;
+      padding: 24px;
+      font-size: 0.9rem;
+    }
+
+    /* Dynamic Holographic / Iridescent Foil Overlay */
+    .holo-foil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--holo-opacity);
+      mix-blend-mode: color-dodge;
+      background:
+        repeating-linear-gradient(
+          var(--angle),
+          rgba(255, 110, 199, 0.0) 0%,
+          rgba(255, 110, 199, 0.24) 7%,
+          rgba(255, 224, 102, 0.28) 14%,
+          rgba(94, 242, 187, 0.30) 21%,
+          rgba(96, 198, 255, 0.28) 28%,
+          rgba(182, 128, 255, 0.24) 35%,
+          rgba(255, 110, 199, 0.0) 42%
+        );
+      background-size: 260% 260%;
+      background-position: calc(var(--gx) + var(--shift)) var(--gy);
+      transition: opacity 0.3s ease;
+    }
+
+    /* Targeted iridescent halo around border & emblem stamp area */
+    .holo-accent {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: calc(var(--holo-opacity) * 0.95);
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(
+          circle at var(--gx) var(--gy),
+          rgba(255, 255, 255, 0.42) 0%,
+          rgba(130, 245, 215, 0.22) 18%,
+          rgba(195, 145, 255, 0.14) 34%,
+          transparent 58%
+        );
+      transition: opacity 0.3s ease;
+    }
+
+    /* Front-specific subtle foil glint on the lower-right paw emblem and top header bar */
+    .card-face.front .holo-stamp {
+      position: absolute;
+      right: 4%;
+      bottom: 8%;
+      width: 17%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: calc(var(--holo-opacity) * 1.15);
+      mix-blend-mode: color-dodge;
+      background: conic-gradient(
+        from var(--angle),
+        rgba(255, 130, 210, 0.55),
+        rgba(255, 235, 120, 0.55),
+        rgba(95, 255, 200, 0.65),
+        rgba(105, 195, 255, 0.65),
+        rgba(190, 135, 255, 0.55),
+        rgba(255, 130, 210, 0.55)
+      );
+      filter: blur(10px);
+      transform: translate3d(0, 0, 1px);
+    }
+
+    /* Subtle rim highlight around the card border */
+    .holo-border {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius);
+      pointer-events: none;
+      padding: 2px;
+      background: linear-gradient(
+        var(--angle),
+        rgba(255, 255, 255, 0.65),
+        rgba(116, 238, 206, 0.45),
+        rgba(255, 214, 125, 0.35),
+        rgba(130, 185, 255, 0.45),
+        rgba(255, 255, 255, 0.55)
+      );
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: calc(var(--holo-opacity) * 0.85);
+    }
+
+    /* Crisp glossy specular light reflection */
+    .specular-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 62% 48% at var(--gx) var(--gy),
+        rgba(255, 255, 255, 0.32) 0%,
+        rgba(255, 255, 255, 0.10) 35%,
+        transparent 68%
+      );
+      mix-blend-mode: overlay;
+    }
+
+    /* Floating glass pill controls */
+    .glass-bar {
+      background: rgba(16, 22, 25, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(210, 232, 226, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .ctrl-btn {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .ctrl-btn:hover {
+      background: rgba(132, 198, 186, 0.18);
+      border-color: rgba(164, 212, 196, 0.35);
+    }
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+    .ctrl-btn.active {
+      background: rgba(120, 196, 178, 0.26);
+      border-color: rgba(154, 224, 206, 0.55);
+      color: #f0faf7;
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" class="stage" aria-label="Interactive 3D PAW ID Card Viewer">
+    <!-- Subtle top label -->
+    <header class="pointer-events-none absolute top-5 left-0 right-0 flex flex-col items-center px-4 text-center z-20">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+        <span class="text-[11px] font-medium tracking-[0.16em] uppercase text-emerald-100/80">
+          Paradise Anthro Welfare
+        </span>
+      </div>
+      <p class="mt-2 text-xs text-slate-400">Drag to tilt &amp; inspect &bull; Double-tap to flip</p>
+    </header>
+
+    <!-- Soft ambient light behind card -->
+    <div class="ambient-glow"></div>
+
+    <!-- 3D Card Object -->
+    <div id="cardAnchor" class="card-anchor">
+      <div id="cardShadow" class="card-shadow"></div>
+
+      <!-- Thin laminated card edge stack -->
+      <div class="edge-layer" style="transform: translateZ(-1.2px);"></div>
+      <div class="edge-layer" style="transform: translateZ(-0.4px);"></div>
+      <div class="edge-layer" style="transform: translateZ(0.4px);"></div>
+      <div class="edge-layer" style="transform: translateZ(1.2px);"></div>
+
+      <!-- FRONT SIDE -->
+      <section class="card-face front" aria-label="Front of Linden Mint LaRue PAW ID Card">
+        <img
+          id="frontImg"
+          src="9dcbb5c7.jpeg"
+          alt="Linden Mint LaRue PAW ID Card Front"
+          draggable="false"
+        />
+        <div class="img-fallback" id="frontFallback">
+          <span class="font-semibold text-emerald-200">Front image not found</span>
+          <span class="text-xs text-slate-400">Expected file: <code>9dcbb5c7.jpeg</code></span>
+        </div>
+        <div class="holo-foil"></div>
+        <div class="holo-stamp"></div>
+        <div class="holo-accent"></div>
+        <div class="specular-glare"></div>
+        <div class="holo-border"></div>
+      </section>
+
+      <!-- BACK SIDE -->
+      <section class="card-face back" aria-label="Back of Linden Mint LaRue PAW ID Card">
+        <img
+          id="backImg"
+          src="b7bab3ee.jpeg"
+          alt="Linden Mint LaRue PAW ID Card Back"
+          draggable="false"
+        />
+        <div class="img-fallback" id="backFallback">
+          <span class="font-semibold text-emerald-200">Back image not found</span>
+          <span class="text-xs text-slate-400">Expected file: <code>b7bab3ee.jpeg</code></span>
+        </div>
+        <div class="holo-foil"></div>
+        <div class="holo-accent"></div>
+        <div class="specular-glare"></div>
+        <div class="holo-border"></div>
+      </section>
+    </div>
+
+    <!-- Floating Bottom Controls -->
+    <nav class="glass-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 p-2 rounded-2xl">
+      <button
+        id="flipBtn"
+        type="button"
+        class="ctrl-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm font-medium text-slate-100 whitespace-nowrap"
+      >
+        <svg class="w-4 h-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 2l4 4-4 4" />
+          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <path d="M7 22l-4-4 4-4" />
+          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </svg>
+        <span id="flipLabel">Flip to Back</span>
+      </button>
+
+      <button
+        id="holoBtn"
+        type="button"
+        class="ctrl-btn active inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm font-medium text-slate-100 whitespace-nowrap"
+        title="Cycle holographic foil intensity"
+      >
+        <svg class="w-4 h-4 text-teal-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+        </svg>
+        <span id="holoLabel">Holo: Med</span>
+      </button>
+
+      <button
+        id="resetBtn"
+        type="button"
+        class="ctrl-btn inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm font-medium text-slate-200"
+        title="Reset view"
+        aria-label="Reset view"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </nav>
+  </main>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const stage = document.getElementById('stage');
+      const cardAnchor = document.getElementById('cardAnchor');
+      const cardShadow = document.getElementById('cardShadow');
+      const flipBtn = document.getElementById('flipBtn');
+      const flipLabel = document.getElementById('flipLabel');
+      const holoBtn = document.getElementById('holoBtn');
+      const holoLabel = document.getElementById('holoLabel');
+      const resetBtn = document.getElementById('resetBtn');
+
+      // Graceful fallback if local image files aren't in the same folder
+      [
+        { img: 'frontImg', fallback: 'frontFallback' },
+        { img: 'backImg', fallback: 'backFallback' }
+      ].forEach(({ img, fallback }) => {
+        const el = document.getElementById(img);
+        const fb = document.getElementById(fallback);
+        el.addEventListener('error', () => {
+          el.style.display = 'none';
+          fb.style.display = 'flex';
+        });
+      });
+
+      // Physics / spring state
+      let isFlipped = false;
+      let isDragging = false;
+      let activePointerId = null;
+      let lastX = 0;
+      let lastY = 0;
+      let lastTapTime = 0;
+
+      // Current and target rotations (degrees)
+      let rotX = 4;
+      let rotY = -8;
+      let targetX = 4;
+      let targetY = -8;
+      let velX = 0;
+      let velY = 0;
+
+      // Subtle hover/float time
+      let time = 0;
+
+      // Holo intensity presets
+      const holoLevels = [
+        { label: 'Holo: Med', opacity: 0.55 },
+        { label: 'Holo: High', opacity: 0.90 },
+        { label: 'Holo: Soft', opacity: 0.25 },
+        { label: 'Holo: Off', opacity: 0.0 }
+      ];
+      let holoIndex = 0;
+
+      function updateFlipLabel() {
+        flipLabel.textContent = isFlipped ? 'Flip to Front' : 'Flip to Back';
+      }
+
+      function toggleFlip() {
+        isFlipped = !isFlipped;
+        // Snap targetY to the nearest side (0 or 180 deg offset)
+        const base = isFlipped ? 180 : 0;
+        const turns = Math.round((targetY - base) / 360);
+        targetY = base + turns * 360;
+        updateFlipLabel();
+      }
+
+      function resetView() {
+        isFlipped = false;
+        targetX = 0;
+        targetY = 0;
+        velX = 0;
+        velY = 0;
+        updateFlipLabel();
+      }
+
+      function cycleHolo() {
+        holoIndex = (holoIndex + 1) % holoLevels.length;
+        const preset = holoLevels[holoIndex];
+        root.style.setProperty('--holo-opacity', String(preset.opacity));
+        holoLabel.textContent = preset.label;
+        holoBtn.classList.toggle('active', preset.opacity > 0);
+      }
+
+      // Button events (ignore stage drag when clicking controls)
+      flipBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFlip();
+      });
+      holoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cycleHolo();
+      });
+      resetBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetView();
+      });
+
+      // Pointer drag handling (works seamlessly for mouse, trackpad, and touch)
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || e.target.closest('nav')) return;
+
+        // Detect double-tap / double-click to flip
+        const now = performance.now();
+        if (now - lastTapTime < 280) {
+          toggleFlip();
+          lastTapTime = 0;
+          return;
+        }
+        lastTapTime = now;
+
+        isDragging = true;
+        activePointerId = e.pointerId;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        velX = 0;
+        velY = 0;
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!isDragging || e.pointerId !== activePointerId) {
+          // Gentle mouse hover parallax when not dragging on desktop
+          if (!isDragging && e.pointerType === 'mouse') {
+            const nx = (e.clientX / window.innerWidth) * 2 - 1;
+            const ny = (e.clientY / window.innerHeight) * 2 - 1;
+            const base = isFlipped ? 180 : 0;
+            targetX = -ny * 10;
+            targetY = base + nx * 12;
+          }
+          return;
+        }
+
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        const sensitivity = 0.42;
+        velY = dx * sensitivity;
+        velX = -dy * sensitivity;
+
+        targetY += velY;
+        targetX = Math.max(-68, Math.min(68, targetX + velX));
+
+        // Update flip state label if user manually spins card past halfway
+        const normalizedY = ((targetY % 360) + 360) % 360;
+        const nowFlipped = normalizedY > 90 && normalizedY < 270;
+        if (nowFlipped !== isFlipped) {
+          isFlipped = nowFlipped;
+          updateFlipLabel();
+        }
+      });
+
+      function endDrag(e) {
+        if (e.pointerId !== activePointerId) return;
+        isDragging = false;
+        activePointerId = null;
+        try {
+          stage.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      // Keyboard shortcuts for convenience
+      window.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          toggleFlip();
+        } else if (e.key === 'r' || e.key === 'R') {
+          resetView();
+        }
+      });
+
+      // Smooth 60fps animation & dynamic holographic sheen loop
+      function animate() {
+        time += 0.018;
+
+        // Momentum damping after releasing drag
+        if (!isDragging) {
+          velX *= 0.90;
+          velY *= 0.90;
+        }
+
+        // Spring interpolation toward target rotation
+        const ease = isDragging ? 0.24 : 0.10;
+        rotX += (targetX - rotX) * ease;
+        rotY += (targetY - rotY) * ease;
+
+        // Very gentle idle float
+        const floatY = Math.sin(time) * 4;
+        cardAnchor.style.transform = `translate3d(0, ${floatY}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+
+        // Reactive soft drop shadow
+        const shadowX = -Math.sin((rotY * Math.PI) / 180) * 18;
+        const shadowY = 18 + Math.sin((rotX * Math.PI) / 180) * 14;
+        cardShadow.style.transform = `translate3d(${shadowX.toFixed(1)}px, ${shadowY.toFixed(1)}px, -60px) scale(0.95)`;
+
+        // Calculate dynamic holographic glare position from tilt angle
+        const gx = Math.max(0, Math.min(100, 50 + Math.sin((rotY * Math.PI) / 180) * 48));
+        const gy = Math.max(0, Math.min(100, 50 - Math.sin((rotX * Math.PI) / 180) * 48));
+        const angle = (115 + rotY * 0.9 + rotX * 0.6).toFixed(1);
+        const shift = (Math.sin((rotY * Math.PI) / 180) * 35).toFixed(1);
+
+        root.style.setProperty('--gx', `${gx.toFixed(1)}%`);
+        root.style.setProperty('--gy', `${gy.toFixed(1)}%`);
+        root.style.setProperty('--angle', `${angle}deg`);
+        root.style.setProperty('--shift', `${shift}%`);
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = animate;
+    })();
+  </script>
+</body>
+</html>
