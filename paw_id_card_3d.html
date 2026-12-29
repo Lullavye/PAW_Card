@@ -43,7 +43,6 @@
       touch-action: none;
     }
 
-    /* Ambient floating dust / light halo behind the card */
     .stage {
       position: relative;
       width: 100vw;
@@ -72,7 +71,6 @@
       transition: opacity 0.4s ease;
     }
 
-    /* 3D Card Container */
     .card-anchor {
       position: relative;
       width: var(--card-w);
@@ -92,7 +90,6 @@
       will-change: transform, opacity;
     }
 
-    /* Card thickness layers (realistic laminated PVC edge) */
     .edge-layer {
       position: absolute;
       inset: 0;
@@ -102,7 +99,6 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
     }
 
-    /* Front & Back Faces */
     .card-face {
       position: absolute;
       inset: 0;
@@ -133,7 +129,6 @@
       -webkit-user-drag: none;
     }
 
-    /* Fallback label shown only if an image fails to load */
     .img-fallback {
       display: none;
       position: absolute;
@@ -149,7 +144,6 @@
       font-size: 0.9rem;
     }
 
-    /* Dynamic Holographic / Iridescent Foil Overlay */
     .holo-foil {
       position: absolute;
       inset: 0;
@@ -172,7 +166,6 @@
       transition: opacity 0.3s ease;
     }
 
-    /* Targeted iridescent halo around border & emblem stamp area */
     .holo-accent {
       position: absolute;
       inset: 0;
@@ -190,7 +183,6 @@
       transition: opacity 0.3s ease;
     }
 
-    /* Front-specific subtle foil glint on the lower-right paw emblem and top header bar */
     .card-face.front .holo-stamp {
       position: absolute;
       right: 4%;
@@ -214,7 +206,6 @@
       transform: translate3d(0, 0, 1px);
     }
 
-    /* Subtle rim highlight around the card border */
     .holo-border {
       position: absolute;
       inset: 0;
@@ -237,7 +228,6 @@
       opacity: calc(var(--holo-opacity) * 0.85);
     }
 
-    /* Crisp glossy specular light reflection */
     .specular-glare {
       position: absolute;
       inset: 0;
@@ -251,7 +241,6 @@
       mix-blend-mode: overlay;
     }
 
-    /* Floating glass pill controls */
     .glass-bar {
       background: rgba(16, 22, 25, 0.68);
       backdrop-filter: blur(14px);
@@ -279,7 +268,6 @@
 </head>
 <body>
   <main id="stage" class="stage" aria-label="Interactive 3D PAW ID Card Viewer">
-    <!-- Subtle top label -->
     <header class="pointer-events-none absolute top-5 left-0 right-0 flex flex-col items-center px-4 text-center z-20">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
@@ -290,14 +278,11 @@
       <p class="mt-2 text-xs text-slate-400">Drag to tilt &amp; inspect &bull; Double-tap to flip</p>
     </header>
 
-    <!-- Soft ambient light behind card -->
     <div class="ambient-glow"></div>
 
-    <!-- 3D Card Object -->
     <div id="cardAnchor" class="card-anchor">
       <div id="cardShadow" class="card-shadow"></div>
 
-      <!-- Thin laminated card edge stack -->
       <div class="edge-layer" style="transform: translateZ(-1.2px);"></div>
       <div class="edge-layer" style="transform: translateZ(-0.4px);"></div>
       <div class="edge-layer" style="transform: translateZ(0.4px);"></div>
@@ -307,13 +292,13 @@
       <section class="card-face front" aria-label="Front of Linden Mint LaRue PAW ID Card">
         <img
           id="frontImg"
-          src="9dcbb5c7.jpeg"
+          src="1798521933579.jpg"
           alt="Linden Mint LaRue PAW ID Card Front"
           draggable="false"
         />
         <div class="img-fallback" id="frontFallback">
           <span class="font-semibold text-emerald-200">Front image not found</span>
-          <span class="text-xs text-slate-400">Expected file: <code>9dcbb5c7.jpeg</code></span>
+          <span class="text-xs text-slate-400">Expected file: <code>1798521933579.jpg</code></span>
         </div>
         <div class="holo-foil"></div>
         <div class="holo-stamp"></div>
@@ -326,13 +311,13 @@
       <section class="card-face back" aria-label="Back of Linden Mint LaRue PAW ID Card">
         <img
           id="backImg"
-          src="b7bab3ee.jpeg"
+          src="1798521955002.jpg"
           alt="Linden Mint LaRue PAW ID Card Back"
           draggable="false"
         />
         <div class="img-fallback" id="backFallback">
           <span class="font-semibold text-emerald-200">Back image not found</span>
-          <span class="text-xs text-slate-400">Expected file: <code>b7bab3ee.jpeg</code></span>
+          <span class="text-xs text-slate-400">Expected file: <code>1798521955002.jpg</code></span>
         </div>
         <div class="holo-foil"></div>
         <div class="holo-accent"></div>
@@ -341,7 +326,6 @@
       </section>
     </div>
 
-    <!-- Floating Bottom Controls -->
     <nav class="glass-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 p-2 rounded-2xl">
       <button
         id="flipBtn"
@@ -369,6 +353,14 @@
         <span id="holoLabel">Holo: Med</span>
       </button>
 
+      <label
+        class="ctrl-btn inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm font-medium text-slate-200 cursor-pointer"
+        title="Load local front/back PNG or JPG files"
+      >
+        <span>Files</span>
+        <input id="filePicker" type="file" accept="image/*" multiple class="hidden" />
+      </label>
+
       <button
         id="resetBtn"
         type="button"
@@ -395,21 +387,35 @@
       const holoBtn = document.getElementById('holoBtn');
       const holoLabel = document.getElementById('holoLabel');
       const resetBtn = document.getElementById('resetBtn');
+      const filePicker = document.getElementById('filePicker');
 
-      // Graceful fallback if local image files aren't in the same folder
-      [
-        { img: 'frontImg', fallback: 'frontFallback' },
-        { img: 'backImg', fallback: 'backFallback' }
-      ].forEach(({ img, fallback }) => {
-        const el = document.getElementById(img);
-        const fb = document.getElementById(fallback);
-        el.addEventListener('error', () => {
-          el.style.display = 'none';
-          fb.style.display = 'flex';
+      const frontImg = document.getElementById('frontImg');
+      const backImg = document.getElementById('backImg');
+      const frontFallback = document.getElementById('frontFallback');
+      const backFallback = document.getElementById('backFallback');
+
+      function bindFallback(img, fallback) {
+        img.addEventListener('error', () => {
+          img.style.display = 'none';
+          fallback.style.display = 'flex';
         });
+        img.addEventListener('load', () => {
+          img.style.display = 'block';
+          fallback.style.display = 'none';
+        });
+      }
+      bindFallback(frontImg, frontFallback);
+      bindFallback(backImg, backFallback);
+
+      filePicker.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const frontFile = files.find(f => /front/i.test(f.name)) || files[0];
+        const backFile = files.find(f => /back/i.test(f.name)) || files[1];
+        if (frontFile) frontImg.src = URL.createObjectURL(frontFile);
+        if (backFile) backImg.src = URL.createObjectURL(backFile);
       });
 
-      // Physics / spring state
       let isFlipped = false;
       let isDragging = false;
       let activePointerId = null;
@@ -417,18 +423,14 @@
       let lastY = 0;
       let lastTapTime = 0;
 
-      // Current and target rotations (degrees)
       let rotX = 4;
       let rotY = -8;
       let targetX = 4;
       let targetY = -8;
       let velX = 0;
       let velY = 0;
-
-      // Subtle hover/float time
       let time = 0;
 
-      // Holo intensity presets
       const holoLevels = [
         { label: 'Holo: Med', opacity: 0.55 },
         { label: 'Holo: High', opacity: 0.90 },
@@ -443,7 +445,6 @@
 
       function toggleFlip() {
         isFlipped = !isFlipped;
-        // Snap targetY to the nearest side (0 or 180 deg offset)
         const base = isFlipped ? 180 : 0;
         const turns = Math.round((targetY - base) / 360);
         targetY = base + turns * 360;
@@ -467,25 +468,13 @@
         holoBtn.classList.toggle('active', preset.opacity > 0);
       }
 
-      // Button events (ignore stage drag when clicking controls)
-      flipBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFlip();
-      });
-      holoBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        cycleHolo();
-      });
-      resetBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        resetView();
-      });
+      flipBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFlip(); });
+      holoBtn.addEventListener('click', (e) => { e.stopPropagation(); cycleHolo(); });
+      resetBtn.addEventListener('click', (e) => { e.stopPropagation(); resetView(); });
 
-      // Pointer drag handling (works seamlessly for mouse, trackpad, and touch)
       stage.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button') || e.target.closest('nav')) return;
+        if (e.target.closest('button') || e.target.closest('label') || e.target.closest('nav')) return;
 
-        // Detect double-tap / double-click to flip
         const now = performance.now();
         if (now - lastTapTime < 280) {
           toggleFlip();
@@ -500,14 +489,11 @@
         lastY = e.clientY;
         velX = 0;
         velY = 0;
-        try {
-          stage.setPointerCapture(e.pointerId);
-        } catch (_) {}
+        try { stage.setPointerCapture(e.pointerId); } catch (_) {}
       });
 
       stage.addEventListener('pointermove', (e) => {
         if (!isDragging || e.pointerId !== activePointerId) {
-          // Gentle mouse hover parallax when not dragging on desktop
           if (!isDragging && e.pointerType === 'mouse') {
             const nx = (e.clientX / window.innerWidth) * 2 - 1;
             const ny = (e.clientY / window.innerHeight) * 2 - 1;
@@ -530,7 +516,6 @@
         targetY += velY;
         targetX = Math.max(-68, Math.min(68, targetX + velX));
 
-        // Update flip state label if user manually spins card past halfway
         const normalizedY = ((targetY % 360) + 360) % 360;
         const nowFlipped = normalizedY > 90 && normalizedY < 270;
         if (nowFlipped !== isFlipped) {
@@ -543,15 +528,12 @@
         if (e.pointerId !== activePointerId) return;
         isDragging = false;
         activePointerId = null;
-        try {
-          stage.releasePointerCapture(e.pointerId);
-        } catch (_) {}
+        try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
       }
 
       stage.addEventListener('pointerup', endDrag);
       stage.addEventListener('pointercancel', endDrag);
 
-      // Keyboard shortcuts for convenience
       window.addEventListener('keydown', (e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           toggleFlip();
@@ -560,31 +542,25 @@
         }
       });
 
-      // Smooth 60fps animation & dynamic holographic sheen loop
       function animate() {
         time += 0.018;
 
-        // Momentum damping after releasing drag
         if (!isDragging) {
           velX *= 0.90;
           velY *= 0.90;
         }
 
-        // Spring interpolation toward target rotation
         const ease = isDragging ? 0.24 : 0.10;
         rotX += (targetX - rotX) * ease;
         rotY += (targetY - rotY) * ease;
 
-        // Very gentle idle float
         const floatY = Math.sin(time) * 4;
         cardAnchor.style.transform = `translate3d(0, ${floatY}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
 
-        // Reactive soft drop shadow
         const shadowX = -Math.sin((rotY * Math.PI) / 180) * 18;
         const shadowY = 18 + Math.sin((rotX * Math.PI) / 180) * 14;
         cardShadow.style.transform = `translate3d(${shadowX.toFixed(1)}px, ${shadowY.toFixed(1)}px, -60px) scale(0.95)`;
 
-        // Calculate dynamic holographic glare position from tilt angle
         const gx = Math.max(0, Math.min(100, 50 + Math.sin((rotY * Math.PI) / 180) * 48));
         const gy = Math.max(0, Math.min(100, 50 - Math.sin((rotX * Math.PI) / 180) * 48));
         const angle = (115 + rotY * 0.9 + rotX * 0.6).toFixed(1);
